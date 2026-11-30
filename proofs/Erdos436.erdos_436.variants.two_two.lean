@@ -36,40 +36,19 @@ lemma OMA.up (p : ℕ) (hp : p.Prime) (h : 10 < p) : r 2 2 p ≤ 9 := by
     quadraticChar_neg_one_iff_not_isSquare.2 (mt (OMA.rs (OMA.nz (by decide) (by omega))) h5)]
   rfl
 
-lemma OMA.nr {p q a : ℕ} [Fact p.Prime] [Fact q.Prime] (hp4 : p % 4 = 1) (hmod : p ≡ a [MOD q])
-    (hq : q ≠ 2 := by decide)
-    (hno : ¬ IsSquare (a : ZMod q) := by rw [isSquare_iff_exists_sq]; decide) :
-    ¬ IsPowerResidue 2 p q := fun hr =>
-  hno (((ZMod.natCast_eq_natCast_iff p a q).2 hmod) ▸
-    (ZMod.exists_sq_eq_prime_iff_of_mod_four_eq_one hp4 hq).1 (OMA.qs hr))
-
-lemma OMA.low (p : ℕ) (hp : p.Prime) (h10 : 10 < p) (hpmod : p ≡ 437 [MOD 840]) : 9 ≤ r 2 2 p := by
+lemma OMA.low (p : ℕ) (hp : p.Prime) (h10 : 10 < p) (hpmod : p ≡ 437 [MOD 3360]) : 9 ≤ r 2 2 p := by
   have := Fact.mk hp
-  let : Fact (Nat.Prime 3) := ⟨by decide⟩
-  let : Fact (Nat.Prime 5) := ⟨by decide⟩
-  let : Fact (Nat.Prime 7) := ⟨by decide⟩
-  unfold Nat.ModEq at hpmod
-  have s2 : ¬ IsSquare (2 : ZMod p) := fun h => by
-    have := (ZMod.exists_sq_eq_two_iff (by omega : p ≠ 2)).1 h
-    omega
-  have h2 : ¬ IsPowerResidue 2 p 2 := fun h => s2 (by simpa using OMA.qs h)
-  have h3 : ¬ IsPowerResidue 2 p 3 := OMA.nr (q := 3) (a := 2) (by omega) (by unfold Nat.ModEq; omega)
-  have h5 : ¬ IsPowerResidue 2 p 5 := OMA.nr (q := 5) (a := 2) (by omega) (by unfold Nat.ModEq; omega)
-  have h7 : ¬ IsPowerResidue 2 p 7 := OMA.nr (q := 7) (a := 3) (by omega) (by unfold Nat.ModEq; omega)
-  have h8 : ¬ IsPowerResidue 2 p 8 := fun h => s2 (by
-    obtain ⟨x, hx⟩ := OMA.qs h
-    have : (2 : ZMod p) ≠ 0 := by simpa using OMA.nz (p := p) (a := 2) (by decide) (by omega)
-    refine ⟨x / 2, ?_⟩
-    field_simp
-    simp at hx
-    linear_combination hx)
+  have k (m) (h0 : 0 < m) (h8 : m ≤ 8) (h : IsPowerResidue 2 p m) : jacobiSym m 437 ≠ -1 := by
+    rw [jacobiSym.mod_right' _ (by decide), ← (hpmod.of_dvd (by interval_cases m <;> norm_num) : p % (4 * m) = _),
+      ← jacobiSym.mod_right' _ (hp.odd_of_ne_two (by omega)), Ne, ZMod.nonsquare_iff_jacobiSym_eq_neg_one, not_not]
+    simpa using OMA.qs h
   refine le_iInf₂ fun n ⟨hn, h⟩ => ?_
-  have a0 := h 0 (by decide)
-  have a1 := h 1 (by decide)
-  have : 9 ≤ n := by
-    by_contra hlt
-    interval_cases n <;> simp only [Nat.reduceAdd, add_zero] at a0 a1 <;> contradiction
-  exact_mod_cast this
+  suffices 9 ≤ n by exact_mod_cast this
+  by_contra! hlt
+  have a := k n hn (by omega) (h 0 (by decide))
+  have b := fun h9 => k (n + 1) (by omega) h9 (h 1 (by decide))
+  revert a b
+  interval_cases n <;> norm_num
 
 theorem OMA.solution : type_of% @Erdos436.erdos_436.variants.two_two := by
   rw [Erdos436.runLimsup, Filter.limsup_eq]
@@ -83,6 +62,6 @@ theorem OMA.solution : type_of% @Erdos436.erdos_436.variants.two_two := by
     intro b hb
     obtain ⟨B, hB⟩ := eventually_atTop.mp (eventually_inf_principal.mp (show ∀ᶠ p in (atTop ⊓ 𝓟 {p : ℕ | p.Prime}), r 2 2 p ≤ b from hb))
     obtain ⟨p, hp, hprime, hmod⟩ := Nat.forall_exists_prime_gt_and_modEq (max B 10)
-      (q := 840) (a := 437) (by decide) (by decide)
+      (q := 3360) (a := 437) (by decide) (by decide)
     exact (OMA.low p hprime ((le_max_right B 10).trans_lt hp) hmod).trans
       (hB p ((le_max_left B 10).trans hp.le) hprime)
